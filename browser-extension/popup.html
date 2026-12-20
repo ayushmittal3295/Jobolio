@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jobolio Capture</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo">J</div>
+          <div>
+            <div class="brand-name">Jobolio</div>
+            <div class="brand-sub">1-Click Job Capture</div>
+          </div>
+        </div>
+        <div id="user-pill" class="user-pill hidden">
+          <span id="user-email"></span>
+          <button id="logout-btn" type="button" class="link-btn">Sign out</button>
+        </div>
+      </header>
+
+      <!-- Login View -->
+      <section id="login-view" class="panel hidden">
+        <p class="hint">Sign in to connect this browser extension to your Jobolio account.</p>
+        <form id="login-form" class="stack">
+          <label class="field">
+            <span>API Base URL</span>
+            <input id="api-url" type="url" value="http://localhost:8080/api/v1" required />
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input id="login-email" type="email" placeholder="you@gmail.com" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="login-password" type="password" placeholder="••••••••" required />
+          </label>
+          <button id="login-submit" type="submit" class="btn btn-primary">Sign in to Jobolio</button>
+          <button id="demo-login-btn" type="button" class="btn btn-outline">Use Demo Workspace</button>
+        </form>
+      </section>
+
+      <!-- Capture View -->
+      <section id="capture-view" class="panel hidden">
+        <form id="capture-form" class="stack">
+          <div class="row-2">
+            <label class="field">
+              <span>Company *</span>
+              <input id="job-company" type="text" placeholder="e.g. Stripe" required />
+            </label>
+            <label class="field">
+              <span>Source</span>
+              <select id="job-source">
+                <option value="LinkedIn">LinkedIn</option>
+                <option value="Naukri">Naukri</option>
+                <option value="Indeed">Indeed</option>
+                <option value="Company Career Page">Company Career Page</option>
+                <option value="Wellfound">Wellfound</option>
+                <option value="BROWSER_CAPTURE">Other Web Page</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Job Title *</span>
+            <input id="job-title" type="text" placeholder="e.g. Backend Software Engineer" required />
+          </label>
+
+          <div class="row-2">
+            <label class="field">
+              <span>Location</span>
+              <input id="job-location" type="text" placeholder="Bengaluru / Remote" />
+            </label>
+            <label class="field">
+              <span>Work Mode</span>
+              <select id="job-work-mode">
+                <option value="HYBRID">Hybrid</option>
+                <option value="REMOTE">Remote</option>
+                <option value="ONSITE">Onsite</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Job URL *</span>
+            <input id="job-url" type="url" required />
+          </label>
+
+          <label class="field">
+            <span>Save Action</span>
+            <select id="capture-mode">
+              <option value="APPLIED">Save & Mark as Applied</option>
+              <option value="SAVED">Save to Pipeline (Saved)</option>
+              <option value="DISCOVER_ONLY">Save to Discover Jobs Only</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Job Description Snippet</span>
+            <textarea id="job-description" rows="3" placeholder="Auto-extracted from current page..."></textarea>
+          </label>
+
+          <section id="trust-card" class="trust-card hidden">
+            <div class="trust-header">
+              <span class="trust-title">Job Trust Guard (Pure ML)</span>
+              <span id="trust-badge" class="trust-badge">—</span>
+            </div>
+            <p id="trust-summary" class="trust-summary"></p>
+            <div id="trust-terms" class="trust-terms hidden"></div>
+            <label id="force-save-row" class="force-row hidden">
+              <input id="force-save-checkbox" type="checkbox" />
+              <span>I verified this listing — allow save anyway</span>
+            </label>
+          </section>
+
+          <button id="capture-submit" type="submit" class="btn btn-primary">Capture to Jobolio</button>
+        </form>
+
+        <section id="queue-panel" class="queue-panel hidden">
+          <div class="queue-header">
+            <div>
+              <span class="queue-title">Offline Sync Queue</span>
+              <span id="queue-count" class="queue-badge">0</span>
+            </div>
+            <div class="queue-actions">
+              <button id="sync-now-btn" type="button" class="mini-btn">Sync Now</button>
+              <button id="clear-queue-btn" type="button" class="link-btn">Clear</button>
+            </div>
+          </div>
+          <p id="queue-hint" class="queue-hint">Auto-retries with backoff when Jobolio is online.</p>
+          <ul id="queue-list" class="queue-list"></ul>
+        </section>
+
+        <div class="footer-links">
+          <a href="http://localhost:5173/applications" target="_blank" rel="noreferrer">Open Applications</a>
+          <a href="http://localhost:5173/discover" target="_blank" rel="noreferrer">Open Discover Jobs</a>
+        </div>
+      </section>
+
+      <div id="login-queue-banner" class="status warn hidden"></div>
+      <div id="status-banner" class="status hidden"></div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

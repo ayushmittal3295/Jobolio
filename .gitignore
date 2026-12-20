@@ -1,0 +1,24 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Build artifacts & datasets
+backend/target/
+frontend/dist/
+frontend/node_modules/
+*.tsbuildinfo
+storage/
+ml/fake_job_postings.csv
+ml/__pycache__/
+*.zip
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
