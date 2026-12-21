@@ -497,13 +497,20 @@ public class AiAnalysisService {
 
         List<String> questions = new ArrayList<>();
         Set<String> weakTopics = new LinkedHashSet<>();
-        List<String> weakCues = List.of("forgot", "struggled", "stuck", "missed", "weak", "confused", "couldn't", "could not", "did not know", "didn't know", "blanked", "hard", "unsure", "mistake", "hesitated");
+        List<String> weakCues = List.of(
+            "forgot", "struggled", "stuck", "missed", "weak", "confused",
+            "couldn't", "could not", "did not know", "didn't know", "blanked",
+            "hard", "unsure", "mistake", "hesitated", "face a problem",
+            "facing problem", "facing a problem", "not able", "unable to", "trouble", "difficult"
+        );
         List<String> topicKeywords = List.of(
             "SQL Indexing", "Database Locking", "System Design", "Caching", "Load Balancing",
             "Java Concurrency", "Multithreading", "HashMap Internals", "JVM Memory",
             "REST API", "GraphQL", "Microservices", "Kafka", "Redis", "Docker", "Kubernetes",
             "Dynamic Programming", "Graphs", "Trees", "Binary Search", "Time Complexity",
-            "React Hooks", "State Management", "TypeScript", "Behavioral STAR", "Authentication"
+            "React Hooks", "State Management", "TypeScript", "Behavioral STAR", "Authentication",
+            "DBMS", "MySQL", "Primary Key", "Foreign Key", "Data Structures", "OOP",
+            "Operating Systems", "Computer Networks"
         );
 
         for (String sentence : sentences) {
@@ -511,7 +518,7 @@ public class AiAnalysisService {
             if (s.isEmpty()) continue;
             String lower = s.toLowerCase(Locale.ROOT);
 
-            if (s.endsWith("?") || lower.contains("asked") || lower.contains("question") || lower.startsWith("interviewer:")) {
+            if (s.endsWith("?") || lower.contains("asked") || lower.contains("question") || lower.startsWith("interviewer:") || lower.contains("difference between")) {
                 questions.add(s);
             }
             boolean hasWeakCue = weakCues.stream().anyMatch(lower::contains);
@@ -530,6 +537,8 @@ public class AiAnalysisService {
                 if (lower.contains("cache")) weakTopics.add("Caching");
                 if (lower.contains("lock") || lower.contains("deadlock")) weakTopics.add("Database Locking");
                 if (lower.contains("complexity") || lower.contains("big o")) weakTopics.add("Time Complexity");
+                if (lower.contains("primary key") || lower.contains("foreign key")) weakTopics.add("Primary & Foreign Keys");
+                if (lower.contains("data structure")) weakTopics.add("Data Structures");
             }
         }
 

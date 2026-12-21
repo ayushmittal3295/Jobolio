@@ -485,7 +485,7 @@ export function DiscoverJobsPage() {
             }}
             className="space-y-3"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium">Job Title *</label>
                 <Input

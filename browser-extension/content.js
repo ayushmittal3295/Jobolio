@@ -5,11 +5,14 @@
   let expanded = false;
   let lastScan = null;
 
-  function getText(selectors) {
+  function getText(selectors, ignoreRe = null) {
     for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el && el.textContent && el.textContent.trim()) {
-        return el.textContent.trim().replace(/\s+/g, ' ');
+      const els = document.querySelectorAll(sel);
+      for (const el of els) {
+        const txt = el?.textContent?.trim().replace(/\s+/g, ' ');
+        if (txt && (!ignoreRe || !ignoreRe.test(txt))) {
+          return txt;
+        }
       }
     }
     return '';
@@ -40,7 +43,7 @@
       'h1.styles_jd-header-title__rZwM1',
       '.styles_jd-header-title__rZwM1',
       'h1',
-    ]).replace(/\s*-\s*job post$/i, '').trim();
+    ], /^(job post details|welcome,|return to search result)/i).replace(/\s*-\s*job post$/i, '').trim();
     const companyName = getText([
       '.topcard__org-name-link',
       '.job-details-jobs-unified-top-card__company-name a',

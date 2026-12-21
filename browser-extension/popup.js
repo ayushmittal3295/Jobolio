@@ -217,11 +217,14 @@ function extractPageDetails() {
   else if (host.includes('indeed.com')) source = 'Indeed';
   else if (host.includes('wellfound.com') || host.includes('angel.co')) source = 'Wellfound';
 
-  const getText = (selectors) => {
+  const getText = (selectors, ignoreRe = null) => {
     for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el && el.textContent && el.textContent.trim()) {
-        return el.textContent.trim().replace(/\s+/g, ' ');
+      const els = document.querySelectorAll(sel);
+      for (const el of els) {
+        const txt = el?.textContent?.trim().replace(/\s+/g, ' ');
+        if (txt && (!ignoreRe || !ignoreRe.test(txt))) {
+          return txt;
+        }
       }
     }
     return '';
@@ -252,7 +255,7 @@ function extractPageDetails() {
       'h1.styles_jd-header-title__rZwM1',
       '.styles_jd-header-title__rZwM1',
       'h1',
-    ]) || document.title || '';
+    ], /^(job post details|welcome,|return to search result)/i) || document.title || '';
 
   title = title
     .replace(/\s*-\s*job post$/i, '')
@@ -363,7 +366,11 @@ async function prefillFromActiveTab() {
 
 async function trySyncSessionFromWebTab() {
   try {
-    const tabs = await chrome.tabs.query({ url: ['http://localhost:5173/*', 'http://127.0.0.1:5173/*'] });
+    const stored = await getAuthState();
+    const apiBase = stored.apiBase || DEFAULT_API_BASE;
+    const tabs = await chrome.tabs.query({
+      url: ['http://localhost:5173/*', 'http://127.0.0.1:5173/*', 'https://*.vercel.app/*'],
+    });
     for (const tab of tabs) {
       if (!tab.id) continue;
       const res = await chrome.scripting.executeScript({
@@ -372,13 +379,13 @@ async function trySyncSessionFromWebTab() {
       });
       const token = res?.[0]?.result;
       if (token) {
-        const meRes = await fetch(`${DEFAULT_API_BASE}/users/me`, {
+        const meRes = await fetch(`${apiBase.replace(/\/+$/, '')}/users/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (meRes.ok) {
           const user = await meRes.json();
-          await setAuthState(token, user.email, DEFAULT_API_BASE);
-          return { accessToken: token, userEmail: user.email, apiBase: DEFAULT_API_BASE };
+          await setAuthState(token, user.email, apiBase);
+          return { accessToken: token, userEmail: user.email, apiBase };
         }
       }
     }

@@ -833,7 +833,7 @@ export function InterviewsPage() {
                 placeholder="e.g. SQL Indexing, Java Concurrency, System Design Caching"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium">Confidence Rating (1–5)</label>
                 <SelectInput value={debriefRating} onChange={(e) => setDebriefRating(e.target.value)}>
