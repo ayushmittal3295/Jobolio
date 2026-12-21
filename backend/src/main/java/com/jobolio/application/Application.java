@@ -28,7 +28,7 @@ public class Application {
     @Column(name = "job_title", nullable = false, length = 200)
     private String jobTitle;
 
-    @Column(name = "job_description", columnDefinition = "LONGTEXT")
+    @Column(name = "job_description", columnDefinition = "TEXT")
     private String jobDescription;
 
     @Column(name = "company_website", length = 500)

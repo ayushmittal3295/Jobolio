@@ -44,7 +44,7 @@ public class Job {
     @Column(name = "job_url", length = 1000)
     private String jobUrl;
 
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "skills_json", columnDefinition = "TEXT")

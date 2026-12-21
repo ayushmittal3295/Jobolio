@@ -31,7 +31,7 @@ public class Resume {
     @Column(name = "file_size_bytes", nullable = false)
     private long fileSizeBytes;
 
-    @Column(name = "extracted_text", columnDefinition = "LONGTEXT")
+    @Column(name = "extracted_text", columnDefinition = "TEXT")
     private String extractedText;
 
     @Column(name = "extracted_skills_json", columnDefinition = "TEXT")

@@ -28,7 +28,7 @@ public class JobMatch {
     @Column(name = "company_name", length = 200)
     private String companyName;
 
-    @Column(name = "job_description", nullable = false, columnDefinition = "LONGTEXT")
+    @Column(name = "job_description", nullable = false, columnDefinition = "TEXT")
     private String jobDescription;
 
     @Column(name = "match_score", nullable = false)

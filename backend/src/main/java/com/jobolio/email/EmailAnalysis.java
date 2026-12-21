@@ -63,7 +63,7 @@ public class EmailAnalysis {
     @Column(name = "important_notes", columnDefinition = "TEXT")
     private String importantNotes;
 
-    @Column(name = "raw_ai_json", columnDefinition = "LONGTEXT")
+    @Column(name = "raw_ai_json", columnDefinition = "TEXT")
     private String rawAiJson;
 
     @Column(name = "created_at", nullable = false, updatable = false)
