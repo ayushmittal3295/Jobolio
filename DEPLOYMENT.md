@@ -16,6 +16,7 @@ Flyway (`V1__init_schema.sql`, `V2__interview_memory_bank.sql`, `V3__extension_c
 1. Connect your GitHub repository (`ayushmittal3295/Jobolio`) as a **Docker** service with **Root Directory** set to `backend`.
 2. Add these Environment Variables:
    - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`
+   - `DB_SSL` = `true` *(required by Aiven / TiDB Cloud free MySQL)*
    - `JWT_SECRET` (64+ random characters — never reuse the dev default)
    - `TOKEN_ENCRYPTION_KEY` (base64 32-byte key for Gmail token encryption)
    - `FRONTEND_URL` = `https://<your-app>.vercel.app` (after Step 3, update if needed)
