@@ -4,10 +4,28 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
 export const api = axios.create({
   baseURL: API_BASE,
+  timeout: 25000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+export function isTransientWakeError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  if (!err.response) return true;
+  return err.response.status >= 502 && err.response.status <= 504;
+}
+
+export async function pingBackendHealth(): Promise<boolean> {
+  if (!API_BASE.startsWith('http')) return true;
+  try {
+    const healthUrl = `${new URL(API_BASE).origin}/actuator/health`;
+    await axios.get(healthUrl, { timeout: 15000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const TOKEN_KEY = 'jobolio_access_token';
 const REFRESH_KEY = 'jobolio_refresh_token';
@@ -64,9 +82,11 @@ api.interceptors.response.use(
             original.headers.Authorization = `Bearer ${newAccess}`;
             return api(original);
           }
-        } catch {
-          clearStoredTokens();
-          window.location.href = '/login';
+        } catch (refreshErr) {
+          if (!isTransientWakeError(refreshErr)) {
+            clearStoredTokens();
+            window.location.href = '/login';
+          }
         }
       } else {
         clearStoredTokens();
@@ -77,6 +97,9 @@ api.interceptors.response.use(
 );
 
 export function getErrorMessage(err: unknown): string {
+  if (isTransientWakeError(err)) {
+    return 'Server is waking up on Render free tier — please wait 30–60 seconds and try again.';
+  }
   if (axios.isAxiosError(err)) {
     const data = err.response?.data as { message?: string; fieldErrors?: Record<string, string> } | undefined;
     if (data?.fieldErrors) {
