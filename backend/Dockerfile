@@ -20,4 +20,4 @@ COPY --from=build /app/target/jobolio-backend-1.0.0.jar /app/app.jar
 USER jobolio
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-XX:TieredStopAtLevel=1", "-Dspring.jmx.enabled=false", "-jar", "/app/app.jar"]

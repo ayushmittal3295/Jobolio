@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,18 +40,30 @@ public class JobTrustGuardService {
     private record TermContribution(String term, double contribution) {}
 
     private final ObjectMapper objectMapper;
-    private Map<String, FeatureWeight> features = Map.of();
-    private double intercept = 0.0;
-    private double modelRocAuc = 0.0;
-    private int datasetRows = 0;
-    private String modelType = "TFIDF_LOGISTIC_REGRESSION";
-    private boolean modelLoaded = false;
+    private volatile Map<String, FeatureWeight> features = Map.of();
+    private volatile double intercept = 0.0;
+    private volatile double modelRocAuc = 0.0;
+    private volatile int datasetRows = 0;
+    private volatile String modelType = "TFIDF_LOGISTIC_REGRESSION";
+    private volatile boolean modelLoaded = false;
+    private volatile CompletableFuture<Void> loadFuture = CompletableFuture.completedFuture(null);
 
     public JobTrustGuardService(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
     @PostConstruct
+    void initAsync() {
+        this.loadFuture = CompletableFuture.runAsync(this::loadModel);
+    }
+
+    void ensureModelLoaded() {
+        CompletableFuture<Void> future = this.loadFuture;
+        if (future != null && !future.isDone()) {
+            future.join();
+        }
+    }
+
     void loadModel() {
         ClassPathResource resource = new ClassPathResource("ml/job_security_model.json");
         if (!resource.exists()) {
@@ -83,6 +96,7 @@ public class JobTrustGuardService {
     }
 
     public SecurityScanResult analyze(String title, String companyName, String description) {
+        ensureModelLoaded();
         if (!modelLoaded) {
             return new SecurityScanResult(
                 50, 50, "MEDIUM", List.of(), List.of(),

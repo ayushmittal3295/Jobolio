@@ -69,7 +69,25 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-  return <>{children}</>;
+  return (
+    <>
+      {wakingUp && (
+        <div className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200">
+          <span>
+            Waking up backend server on Render free tier ({wakeSeconds}s)... UI is loaded; live data will sync automatically once ready.
+          </span>
+          <button
+            type="button"
+            onClick={retryAuth}
+            className="shrink-0 rounded border border-amber-400 px-2 py-0.5 font-medium hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900"
+          >
+            Sync now
+          </button>
+        </div>
+      )}
+      {children}
+    </>
+  );
 }
 
 export function App() {

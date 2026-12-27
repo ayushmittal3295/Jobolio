@@ -24,11 +24,36 @@ interface AuthContextValue {
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
 }
 
+const CACHED_USER_KEY = 'jobolio_cached_user';
+
+function readCachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(CACHED_USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(user: User | null) {
+  try {
+    if (user) {
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(CACHED_USER_KEY);
+    }
+  } catch {
+    // ignore storage quota failures
+  }
+}
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialHasToken = Boolean(getStoredTokens().accessToken);
+  const initialCachedUser = initialHasToken ? readCachedUser() : null;
+  const [user, setUser] = useState<User | null>(initialCachedUser);
+  const [loading, setLoading] = useState(initialHasToken && !initialCachedUser);
   const [wakingUp, setWakingUp] = useState(false);
   const [wakeSeconds, setWakeSeconds] = useState(0);
   const retryTimerRef = useRef<number | null>(null);
@@ -46,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearRetryTimer();
     const { accessToken } = getStoredTokens();
     if (!accessToken) {
+      writeCachedUser(null);
       setUser(null);
       setWakingUp(false);
       setLoading(false);
@@ -53,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const hadCachedUser = Boolean(readCachedUser());
     if (wakeStartedAtRef.current === null) {
       wakeStartedAtRef.current = Date.now();
     }
@@ -67,11 +94,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.get<User>('/users/me');
       window.clearTimeout(slowTimer);
+      const wasWaking = wakeStartedAtRef.current !== null && Date.now() - wakeStartedAtRef.current > 3000;
       wakeStartedAtRef.current = null;
       setWakingUp(false);
       setWakeSeconds(0);
+      writeCachedUser(res.data);
       setUser(res.data);
       setLoading(false);
+      if (wasWaking || hadCachedUser) {
+        void queryClient.invalidateQueries();
+      }
     } catch (err) {
       window.clearTimeout(slowTimer);
       if (isTransientWakeError(err)) {
@@ -83,13 +115,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (elapsed < 210) {
           retryTimerRef.current = window.setTimeout(() => {
             void refreshUser();
-          }, 5000);
+          }, 3000);
           return;
         }
       }
       wakeStartedAtRef.current = null;
       setWakingUp(false);
       clearStoredTokens();
+      writeCachedUser(null);
       setUser(null);
       setLoading(false);
     }
@@ -106,17 +139,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   useEffect(() => {
-    if (!wakingUp || !loading) return;
+    if (!wakingUp) return;
     const id = window.setInterval(() => {
       if (wakeStartedAtRef.current !== null) {
         setWakeSeconds(Math.max(1, Math.round((Date.now() - wakeStartedAtRef.current) / 1000)));
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [wakingUp, loading]);
+  }, [wakingUp]);
 
   const applyAuth = (data: AuthResponse) => {
     setStoredTokens(data.accessToken, data.refreshToken);
+    writeCachedUser(data.user);
     queryClient.clear();
     setUser(data.user);
   };
@@ -143,6 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setWakeSeconds(0);
     const { accessToken } = getStoredTokens();
     clearStoredTokens();
+    writeCachedUser(null);
     queryClient.clear();
     setUser(null);
     setLoading(false);
