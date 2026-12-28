@@ -81,20 +81,37 @@ function GoogleMark() {
   );
 }
 
-function useGoogleSignIn(
+function FacebookMark() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#1877F2" />
+      <path
+        fill="#ffffff"
+        d="M13.5 19v-6.2h2.1l.3-2.4h-2.4V8.8c0-.7.2-1.2 1.2-1.2h1.3V5.4c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.8v2.4h2.1V19h2.6z"
+      />
+    </svg>
+  );
+}
+
+function useSocialSignIn(
   busy: boolean,
   setBusy: React.Dispatch<React.SetStateAction<boolean>>
 ) {
-  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [providers, setProviders] = useState({ googleEnabled: false, facebookEnabled: false });
 
   useEffect(() => {
     let active = true;
     let timer: number | undefined;
     const loadProviders = () => {
       api
-        .get<{ googleEnabled: boolean }>('/auth/providers')
+        .get<{ googleEnabled: boolean; facebookEnabled?: boolean }>('/auth/providers')
         .then((res) => {
-          if (active) setGoogleEnabled(Boolean(res.data?.googleEnabled));
+          if (active) {
+            setProviders({
+              googleEnabled: Boolean(res.data?.googleEnabled),
+              facebookEnabled: Boolean(res.data?.facebookEnabled),
+            });
+          }
         })
         .catch((err) => {
           if (active && isTransientWakeError(err)) {
@@ -109,11 +126,19 @@ function useGoogleSignIn(
     };
   }, []);
 
-  const startGoogleLogin = async () => {
+  const startSocialLogin = async (provider: 'google' | 'facebook') => {
     if (busy) return;
+    if (provider === 'google' && !providers.googleEnabled) {
+      toast.info('Google Sign-In requires GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the backend.');
+      return;
+    }
+    if (provider === 'facebook' && !providers.facebookEnabled) {
+      toast.info('Facebook Login requires FACEBOOK_APP_ID and FACEBOOK_APP_SECRET on the backend.');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await api.get<{ authorizationUrl: string }>('/auth/google/url');
+      const res = await api.get<{ authorizationUrl: string }>(`/auth/${provider}/url`);
       window.location.href = res.data.authorizationUrl;
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -121,7 +146,58 @@ function useGoogleSignIn(
     }
   };
 
-  return { googleEnabled, startGoogleLogin };
+  return { providers, startSocialLogin };
+}
+
+function SocialAndDemoActions({
+  busy,
+  onSocial,
+  onDemo,
+  demoLabel,
+}: {
+  busy: boolean;
+  onSocial: (provider: 'google' | 'facebook') => void;
+  onDemo: () => void;
+  demoLabel: string;
+}) {
+  return (
+    <>
+      <div className="my-4 flex items-center gap-3">
+        <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+        <span className="text-[11px] uppercase tracking-wider text-zinc-400">or continue with</span>
+        <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 w-full justify-center gap-2 text-xs font-medium"
+            onClick={() => onSocial('google')}
+            disabled={busy}
+          >
+            <GoogleMark />
+            <span>Google</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 w-full justify-center gap-2 text-xs font-medium"
+            onClick={() => onSocial('facebook')}
+            disabled={busy}
+          >
+            <FacebookMark />
+            <span>Facebook</span>
+          </Button>
+        </div>
+        <Button type="button" variant="outline" className="h-9 w-full justify-center gap-2 text-xs font-medium" onClick={onDemo} disabled={busy}>
+          <FlaskConical className="h-4 w-4 text-amber-600" />
+          <span>{demoLabel}</span>
+        </Button>
+      </div>
+    </>
+  );
 }
 
 export function LoginPage() {
@@ -130,7 +206,7 @@ export function LoginPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const handledGoogleRef = useRef<string | null>(null);
-  const { googleEnabled, startGoogleLogin } = useGoogleSignIn(busy, setBusy);
+  const { startSocialLogin } = useSocialSignIn(busy, setBusy);
 
   useEffect(() => {
     const code = searchParams.get('google_code');
@@ -213,24 +289,12 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
-        <span className="text-[11px] uppercase tracking-wider text-zinc-400">or</span>
-        <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
-      </div>
-
-      <div className="space-y-2.5">
-        {googleEnabled && (
-          <Button type="button" variant="outline" className="w-full" onClick={startGoogleLogin} disabled={busy}>
-            <GoogleMark />
-            Continue with Google
-          </Button>
-        )}
-        <Button type="button" variant="outline" className="w-full" onClick={handleDemo} disabled={busy}>
-          <FlaskConical className="h-4 w-4 text-amber-600" />
-          Launch Interactive Demo Workspace
-        </Button>
-      </div>
+      <SocialAndDemoActions
+        busy={busy}
+        onSocial={startSocialLogin}
+        onDemo={handleDemo}
+        demoLabel="Launch Interactive Demo Workspace"
+      />
 
       <p className="mt-4 text-center text-xs text-zinc-500">
         New to Jobolio?{' '}
@@ -246,7 +310,7 @@ export function RegisterPage() {
   const { register: registerUser, loginDemo } = useAuth();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
-  const { googleEnabled, startGoogleLogin } = useGoogleSignIn(busy, setBusy);
+  const { startSocialLogin } = useSocialSignIn(busy, setBusy);
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -289,32 +353,22 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      <div className="mt-3 space-y-2.5">
-        {googleEnabled && (
-          <Button type="button" variant="outline" className="w-full" onClick={startGoogleLogin} disabled={busy}>
-            <GoogleMark />
-            Continue with Google
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await loginDemo();
-              navigate('/');
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <FlaskConical className="h-4 w-4 text-amber-600" />
-          Try Demo Mode First
-        </Button>
-      </div>
+      <SocialAndDemoActions
+        busy={busy}
+        onSocial={startSocialLogin}
+        onDemo={async () => {
+          setBusy(true);
+          try {
+            await loginDemo();
+            navigate('/');
+          } catch (err) {
+            toast.error(getErrorMessage(err));
+          } finally {
+            setBusy(false);
+          }
+        }}
+        demoLabel="Try Demo Mode First"
+      />
 
       <p className="mt-4 text-center text-xs text-zinc-500">
         Already have an account?{' '}

@@ -17,23 +17,26 @@ import java.util.Map;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final AuthService authService;
-    private final GoogleAuthService googleAuthService;
+    private final SocialAuthService socialAuthService;
     private final AppProperties appProperties;
 
-    public AuthController(AuthService authService, GoogleAuthService googleAuthService, AppProperties appProperties) {
+    public AuthController(AuthService authService, SocialAuthService socialAuthService, AppProperties appProperties) {
         this.authService = authService;
-        this.googleAuthService = googleAuthService;
+        this.socialAuthService = socialAuthService;
         this.appProperties = appProperties;
     }
 
     @GetMapping("/providers")
     public Map<String, Object> providers() {
-        return Map.of("googleEnabled", googleAuthService.isGoogleConfigured());
+        return Map.of(
+            "googleEnabled", socialAuthService.isGoogleConfigured(),
+            "facebookEnabled", socialAuthService.isFacebookConfigured()
+        );
     }
 
     @GetMapping("/google/url")
     public Map<String, String> googleAuthUrl(HttpServletRequest request) {
-        return Map.of("authorizationUrl", googleAuthService.buildAuthorizationUrl(request));
+        return Map.of("authorizationUrl", socialAuthService.buildAuthorizationUrl(SocialAuthService.Provider.GOOGLE, request));
     }
 
     @GetMapping("/google/callback")
@@ -44,24 +47,56 @@ public class AuthController {
         HttpServletRequest request,
         HttpServletResponse response
     ) throws IOException {
-        String frontendBase = appProperties.frontendUrl().split(",")[0].trim();
-        if (error != null || code == null || state == null) {
-            String msg = URLEncoder.encode(error != null ? error : "Google sign-in was cancelled", StandardCharsets.UTF_8);
-            response.sendRedirect(frontendBase + "/login?google_error=" + msg);
-            return;
-        }
-        try {
-            String oneTimeCode = googleAuthService.handleCallback(code, state, request);
-            response.sendRedirect(frontendBase + "/login?google_code=" + URLEncoder.encode(oneTimeCode, StandardCharsets.UTF_8));
-        } catch (Exception ex) {
-            String msg = URLEncoder.encode(ex.getMessage() != null ? ex.getMessage() : "Google sign-in failed", StandardCharsets.UTF_8);
-            response.sendRedirect(frontendBase + "/login?google_error=" + msg);
-        }
+        handleSocialCallback(SocialAuthService.Provider.GOOGLE, code, state, error, request, response);
     }
 
     @PostMapping("/google/exchange")
     public AuthDtos.AuthResponse googleExchange(@Valid @RequestBody AuthDtos.GoogleExchangeRequest req) {
-        return googleAuthService.exchangeOneTimeCode(req.code());
+        return socialAuthService.exchangeOneTimeCode(req.code());
+    }
+
+    @GetMapping("/facebook/url")
+    public Map<String, String> facebookAuthUrl(HttpServletRequest request) {
+        return Map.of("authorizationUrl", socialAuthService.buildAuthorizationUrl(SocialAuthService.Provider.FACEBOOK, request));
+    }
+
+    @GetMapping("/facebook/callback")
+    public void facebookCallback(
+        @RequestParam(required = false) String code,
+        @RequestParam(required = false) String state,
+        @RequestParam(required = false) String error,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) throws IOException {
+        handleSocialCallback(SocialAuthService.Provider.FACEBOOK, code, state, error, request, response);
+    }
+
+    @PostMapping("/facebook/exchange")
+    public AuthDtos.AuthResponse facebookExchange(@Valid @RequestBody AuthDtos.GoogleExchangeRequest req) {
+        return socialAuthService.exchangeOneTimeCode(req.code());
+    }
+
+    private void handleSocialCallback(
+        SocialAuthService.Provider provider,
+        String code,
+        String state,
+        String error,
+        HttpServletRequest request,
+        HttpServletResponse response
+    ) throws IOException {
+        String frontendBase = appProperties.frontendUrl().split(",")[0].trim();
+        if (error != null || code == null || state == null) {
+            String msg = URLEncoder.encode(error != null ? error : "Sign-in was cancelled", StandardCharsets.UTF_8);
+            response.sendRedirect(frontendBase + "/login?google_error=" + msg);
+            return;
+        }
+        try {
+            String oneTimeCode = socialAuthService.handleCallback(provider, code, state, request);
+            response.sendRedirect(frontendBase + "/login?google_code=" + URLEncoder.encode(oneTimeCode, StandardCharsets.UTF_8));
+        } catch (Exception ex) {
+            String msg = URLEncoder.encode(ex.getMessage() != null ? ex.getMessage() : "Social sign-in failed", StandardCharsets.UTF_8);
+            response.sendRedirect(frontendBase + "/login?google_error=" + msg);
+        }
     }
 
     @PostMapping("/register")

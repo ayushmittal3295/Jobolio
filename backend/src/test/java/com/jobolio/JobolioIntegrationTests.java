@@ -448,7 +448,8 @@ class JobolioIntegrationTests {
     void googleAuthEndpointsBehaveSafely() throws Exception {
         mockMvc.perform(get("/api/v1/auth/providers"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.googleEnabled").isBoolean());
+            .andExpect(jsonPath("$.googleEnabled").isBoolean())
+            .andExpect(jsonPath("$.facebookEnabled").isBoolean());
 
         mockMvc.perform(post("/api/v1/auth/google/exchange")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -456,6 +457,11 @@ class JobolioIntegrationTests {
             .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/v1/auth/google/callback")
+                .param("error", "access_denied"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/login?google_error=")));
+
+        mockMvc.perform(get("/api/v1/auth/facebook/callback")
                 .param("error", "access_denied"))
             .andExpect(status().is3xxRedirection())
             .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/login?google_error=")));
