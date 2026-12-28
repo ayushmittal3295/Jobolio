@@ -141,7 +141,7 @@ public class AuthService {
         resetTokenRepository.save(prt);
     }
 
-    private AuthDtos.AuthResponse issueTokens(User user) {
+    AuthDtos.AuthResponse issueTokens(User user) {
         UserPrincipal principal = new UserPrincipal(
             user.getId(),
             user.getEmail(),

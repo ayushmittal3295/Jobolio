@@ -21,6 +21,10 @@ public class AuthDtos {
         @NotBlank String refreshToken
     ) {}
 
+    public record GoogleExchangeRequest(
+        @NotBlank String code
+    ) {}
+
     public record ForgotPasswordRequest(
         @NotBlank @Email String email
     ) {}

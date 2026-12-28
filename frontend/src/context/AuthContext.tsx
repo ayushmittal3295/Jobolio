@@ -19,6 +19,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
   loginDemo: () => Promise<void>;
+  loginWithGoogleCode: (code: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -170,6 +171,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     applyAuth(res.data);
   };
 
+  const loginWithGoogleCode = async (code: string) => {
+    const res = await api.post<AuthResponse>('/auth/google/exchange', { code });
+    applyAuth(res.data);
+  };
+
   const logout = async () => {
     clearRetryTimer();
     wakeStartedAtRef.current = null;
@@ -190,7 +196,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, wakingUp, wakeSeconds, retryAuth, login, register, loginDemo, logout, refreshUser, setUser }}
+      value={{
+        user,
+        loading,
+        wakingUp,
+        wakeSeconds,
+        retryAuth,
+        login,
+        register,
+        loginDemo,
+        loginWithGoogleCode,
+        logout,
+        refreshUser,
+        setUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

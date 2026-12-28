@@ -444,6 +444,23 @@ class JobolioIntegrationTests {
             .andExpect(jsonPath("$.kpis.totalApplications").value(org.hamcrest.Matchers.greaterThanOrEqualTo(8)));
     }
 
+    @Test
+    void googleAuthEndpointsBehaveSafely() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/providers"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.googleEnabled").isBoolean());
+
+        mockMvc.perform(post("/api/v1/auth/google/exchange")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"invalid-one-time-code\"}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/auth/google/callback")
+                .param("error", "access_denied"))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/login?google_error=")));
+    }
+
     private byte[] createSamplePdf(String text) throws Exception {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             PDPage page = new PDPage();
