@@ -23,6 +23,25 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState, Skeleton } from '@/components/ui/feedback';
 import type { Application, EmailIntelligenceDashboard, PageResponse } from '@/types';
 
+function decodeSnippetEntities(text: string): string {
+  return text
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
+}
+
+function formatLinkLabel(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    const shortPath = parsed.pathname.length > 26 ? `${parsed.pathname.slice(0, 26)}…` : parsed.pathname;
+    return `${parsed.hostname}${shortPath === '/' ? '' : shortPath}`;
+  } catch {
+    return rawUrl.length > 48 ? `${rawUrl.slice(0, 48)}…` : rawUrl;
+  }
+}
+
 export function EmailIntelligencePage() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
@@ -324,8 +343,8 @@ export function EmailIntelligencePage() {
           ) : (
             <div className="space-y-3">
               {filteredItems.map((item) => (
-                <Card key={item.suggestionId}>
-                  <CardContent className="space-y-3 p-4 text-xs">
+                <Card key={item.suggestionId} className="overflow-hidden">
+                  <CardContent className="min-w-0 space-y-3 p-4 text-xs">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -355,12 +374,12 @@ export function EmailIntelligencePage() {
                       </div>
                     </div>
 
-                    <p className="rounded-lg bg-zinc-50 p-2.5 text-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-400">
-                      {item.snippet}
+                    <p className="break-words rounded-lg bg-zinc-50 p-2.5 text-zinc-600 dark:bg-zinc-900/60 dark:text-zinc-400">
+                      {decodeSnippetEntities(item.snippet)}
                     </p>
 
                     {/* Extracted Fields */}
-                    <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-100 p-2.5 sm:grid-cols-4 dark:border-zinc-800">
+                    <div className="grid min-w-0 grid-cols-2 gap-2 rounded-lg border border-zinc-100 p-2.5 sm:grid-cols-4 dark:border-zinc-800">
                       <div>
                         <span className="text-[10px] text-zinc-400">Company</span>
                         <p className="font-medium">{item.extractedCompany || '—'}</p>
@@ -381,16 +400,18 @@ export function EmailIntelligencePage() {
                         </p>
                       </div>
                       {item.extractedLinks.length > 0 && (
-                        <div className="col-span-full flex flex-wrap gap-2 pt-1">
-                          {item.extractedLinks.map((lnk) => (
+                        <div className="col-span-full flex min-w-0 flex-wrap gap-1.5 pt-1">
+                          {Array.from(new Set(item.extractedLinks)).map((lnk) => (
                             <a
                               key={lnk}
                               href={lnk}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-indigo-600 hover:underline dark:text-indigo-400"
+                              title={lnk}
+                              className="inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-md border border-indigo-200 bg-indigo-50/70 px-2 py-1 text-[11px] text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70"
                             >
-                              <ExternalLink className="h-3 w-3" /> {lnk}
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{formatLinkLabel(lnk)}</span>
                             </a>
                           ))}
                         </div>
